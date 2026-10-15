@@ -1,4 +1,4 @@
-function BarberProfileScreen({ barber, onBack, onChooseService }) {
+function BarberProfileScreen({ barber, services, onBack, onChooseService }) {
   return (
     <section className="rounded-[28px] border border-white/10 bg-zinc-950/80 p-5 shadow-[0_10px_40px_rgba(0,0,0,0.35)] sm:p-7">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -24,13 +24,14 @@ function BarberProfileScreen({ barber, onBack, onChooseService }) {
             <h3 className="font-semibold text-white">{barber.name}</h3>
             <p className="text-sm text-amber-300">{barber.specialty}</p>
             <p className="text-sm text-slate-400">{barber.location}</p>
+            {barber.shopName && <p className="text-sm text-slate-400">Shop: {barber.shopName}</p>}
           </div>
         </div>
         <p className="text-sm text-slate-300">{barber.description}</p>
       </div>
 
       <div className="grid gap-3">
-        {barber.services.map((service) => (
+        {services.map((service) => (
           <article key={service.name} className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-zinc-900/80 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="mb-1 inline-block rounded-full bg-amber-400/15 px-2.5 py-1 text-xs font-semibold text-amber-300">{service.tag}</p>

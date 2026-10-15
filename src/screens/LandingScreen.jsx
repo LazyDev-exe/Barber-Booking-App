@@ -49,7 +49,7 @@ function LandingScreen({ barbers, onSelectBarber, onExploreBarbers }) {
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 font-semibold text-slate-900">{barber.initials}</div>
                 <div>
                   <h3 className="font-semibold text-white">{barber.name}</h3>
-                  <p className="text-sm text-slate-400">{barber.location}</p>
+                  <p className="text-sm text-slate-400">{barber.shopName || barber.location}</p>
                 </div>
               </div>
               <p className="mb-2 font-semibold text-amber-300">{barber.specialty}</p>

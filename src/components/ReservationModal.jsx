@@ -1,4 +1,4 @@
-function ReservationModal({ isOpen, formData, setFormData, onSubmit, onClose }) {
+function ReservationModal({ isOpen, formData, setFormData, onSubmit, onClose, isSubmitting }) {
   if (!isOpen) return null
 
   return (
@@ -49,8 +49,8 @@ function ReservationModal({ isOpen, formData, setFormData, onSubmit, onClose }) 
             />
           </label>
 
-          <button type="submit" className="mt-2 rounded-full bg-amber-400 px-4 py-3 font-semibold text-black transition hover:bg-amber-300">
-            Confirm reservation
+          <button type="submit" disabled={isSubmitting} className="mt-2 rounded-full bg-amber-400 px-4 py-3 font-semibold text-black transition hover:bg-amber-300 disabled:cursor-wait disabled:opacity-60">
+            {isSubmitting ? 'Confirming…' : 'Confirm reservation'}
           </button>
         </form>
       </div>

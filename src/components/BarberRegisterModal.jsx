@@ -1,4 +1,4 @@
-function BarberRegisterModal({ isOpen, formData, setFormData, onSubmit, onClose }) {
+function BarberRegisterModal({ isOpen, formData, setFormData, onSubmit, onClose, error, isLoading }) {
   if (!isOpen) return null
 
   return (
@@ -13,6 +13,8 @@ function BarberRegisterModal({ isOpen, formData, setFormData, onSubmit, onClose 
             ×
           </button>
         </div>
+
+        {error && <p role="alert" className="mb-4 rounded-xl border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-300">{error}</p>}
 
         <form className="grid gap-3" onSubmit={onSubmit}>
           <label className="grid gap-1.5 text-sm text-slate-300">
@@ -55,6 +57,9 @@ function BarberRegisterModal({ isOpen, formData, setFormData, onSubmit, onClose 
             <span>Password</span>
             <input
               type="password"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={72}
               className="rounded-2xl border border-white/10 bg-zinc-900 px-3 py-3 text-slate-300 outline-none focus:border-amber-400"
               placeholder="Create a password"
               value={formData.password}
@@ -63,8 +68,8 @@ function BarberRegisterModal({ isOpen, formData, setFormData, onSubmit, onClose 
             />
           </label>
 
-          <button type="submit" className="mt-2 rounded-full bg-amber-400 px-4 py-3 font-semibold text-black transition hover:bg-amber-300">
-            Create shop account
+          <button type="submit" disabled={isLoading} className="mt-2 rounded-full bg-amber-400 px-4 py-3 font-semibold text-black transition hover:bg-amber-300 disabled:cursor-wait disabled:opacity-60">
+            {isLoading ? 'Creating account…' : 'Create shop account'}
           </button>
         </form>
       </div>
