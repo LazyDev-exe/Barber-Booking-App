@@ -1,8 +1,9 @@
 {
   "version": 2,
   "functions": {
-    "api/index.cjs": {
-      "maxDuration": 30
+    "api/index.js": {
+      "maxDuration": 30,
+      "includeFiles": "backend/{dist,node_modules}/**"
     }
   },
   "rewrites": [
