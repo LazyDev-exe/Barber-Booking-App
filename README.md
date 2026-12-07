@@ -1,78 +1,115 @@
-# BarberHub 💈
+# BarberHub — Barbershop Booking SaaS Platform
 
-A modern barber slot reservation web app that allows users to easily book appointments, choose time slots, and manage their grooming schedule.
+A full-stack, Vercel-serverless-ready barbershop booking platform where barbershop owners register and manage their entire studio, employees, gallery photos, services, and schedules — and customers book their preferred barber in real time with **zero sign-up required**.
 
-## ✨ Features
-- 📅 Book appointments بسهولة
-- ⏰ Real-time slot availability
-- 💈 Shop owners can add barbers and manage each barber's schedule
-- 🗓️ Clients can choose a barber, date, service, and available time
-- 💬 Barbers can send appointment confirmations to clients through WhatsApp
-- 📧 Clients receive an automatic email confirmation after booking
-- 🧰 Owners manage barbers, services, and schedules separately from their reservation dashboard
-- 👤 User authentication
-- 🛠️ Admin panel for managing bookings
-- 💻 Clean and responsive UI
-
-> Demo note: shop staff, schedules, and reservations are held in app memory and reset when the page reloads. Sharing them between clients requires a connected backend.
-
-## Email confirmation setup
-
-Appointment email is sent server-side through Gmail SMTP so the Gmail App Password is not exposed in the browser.
-
-1. Enable 2-Step Verification for the Gmail account and create a Google App Password.
-2. Copy `.env.example` to `.env`, then set `EMAIL_USER`, `EMAIL_APP_PASSWORD`, and `EMAIL_FROM`. Use the App Password, not your normal Gmail password.
-3. Run `npm run dev`. The development server hosts the app and email endpoint together.
-4. For production, run `npm run build` followed by `npm start`, and configure the same environment variables on the server.
-
-The `EMAIL_USER` and sender address are prefilled with `yourgroomingexpert@gmail.com`. The booking remains confirmed if email delivery fails; the client sees the error and can retry the email.
-
-## Barber authentication and MongoDB Atlas
-
-Barber owners register and sign in through server-side routes. Passwords are hashed with bcrypt, and the server issues an 8-hour JWT in an HttpOnly, SameSite=Lax cookie. The browser never stores or reads the token. Shop owner profile details and password hashes are stored in MongoDB Atlas.
-
-1. Create an Atlas database user and allow your development IP in Network Access.
-2. In the ignored local `.env`, replace `<db_password>` in `MONGODB_URI` with your rotated database password. If it contains URI-special characters, URL-encode them first. Never send or commit this URI.
-3. Keep the unique `JWT_SECRET` generated in `.env`.
-4. Restart `npm run dev`, then register a shop from **Open Barber Dashboard**. Existing demo login credentials are not real accounts; create an account using the registration form.
-
-Keep `.env` private and never commit it. If Atlas or JWT configuration is missing, barber registration and login will show a clear configuration error. Shop services, staff barbers, schedules, and reservations remain in memory and are not yet persisted in Atlas.
-
-## 🚀 Tech Stack
-- React
-- Vite
-- JavaScript (ES6+)
-- CSS
-
-## 📂 Project Structure
-
-src/
- ├── components/
- ├── screens/
- ├── assets/
- ├── App.jsx
- └── main.jsx
-
- ## ⚙️ Installation
-
-1. Clone the repository:
-```bash
-git clone https://github.com/LazyDev-exe/Barber-Booking-App.git
-
-cd Barber-Booking-App
-npm install
-npm run dev
-
+**Live Site:** https://barber-booking-app-fawn.vercel.app/
 
 ---
 
-## 🔥 What You Should Do Now
+## Key Features
 
-1. Paste this into `README.md`
-2. Save the file
-3. Run:
+### For Customers (No Sign-In Required)
+- **Instant Guest Booking:** Pick a studio, choose a specific barber on the team (or *Any Available Barber*), select one or more services, pick a date & live time slot, enter Name + Email + WhatsApp, and confirm in seconds.
+- **Real-Time Location & Map:** "Near Me" browser geolocation search (`$geoNear` sorted by distance) with an interactive Leaflet / OpenStreetMap toggle.
+- **Double-Booking Protection:** Database-level unique compound index on `(shopId, staffId, startTime)` guarantees zero overlapping appointments for any barber.
+- **Promo Codes & Optional Online Payment:** Apply shop or platform-wide promo codes and optionally pay via Stripe Checkout.
+- **Dark & Light Mode + PWA:** Responsive mobile-first UI with theme toggle and home-screen installable PWA manifest.
+
+### For Barbershop Owners (`/auth` → `/barber/dashboard`)
+- **Barber-Only Portal:** Dedicated shop owner registration and sign-in (JWT in HttpOnly cookies + Bearer fallback).
+- **Employee / Team Management:** Add, pause/activate, and remove multiple barbers working under one shop (`POST/PATCH/DELETE /api/staff`).
+- **Shop Photo Gallery:** Upload shop photos directly from device (auto-compressed) or add image URLs (up to 12 photos).
+- **Services & Weekly Hours:** Full CRUD for services/pricing/durations and per-day open/close working hours.
+- **Appointments & WhatsApp:** Confirm, complete, or decline bookings and send 1-click WhatsApp confirmations directly to clients.
+
+### Hidden Super Admin Console
+- Completely hidden from public navigation and accessible only via the private operations route (`/platform-ops-admin`).
+- Full platform governance: verify/unverify or suspend/delete shops, view/override all platform bookings, manage accounts, and create/delete global promo offers.
+
+---
+
+## Tech Stack
+
+- **Frontend:** React 19, Vite 8, Tailwind CSS v4, React Router, TanStack Query, Leaflet (OpenStreetMap), Lucide Icons, Motion
+- **Backend (`backend/`):** Node.js, Express, TypeScript, MongoDB Atlas + Mongoose (cached serverless singleton), Zod, JWT (`httpOnly` cookies + refresh), Stripe Checkout + raw-body Webhooks, Resend (+ Gmail SMTP fallback), Upstash Redis Rate Limiting, Vercel Cron (`/api/cron/reminders`), Swagger UI (`/api/docs`)
+- **Testing & Linting:** Jest + Supertest + `mongodb-memory-server` (backend), Oxlint (frontend)
+
+---
+
+## Quick Start (Local Development)
 
 ```bash
-git add README.md
-git commit -m "Updated professional README"
-git push
+# 1. Install frontend & backend dependencies
+npm install
+npm --prefix backend install
+
+# 2. Configure backend/.env (copy from backend/.env.example and set MONGODB_URI + secrets)
+cp backend/.env.example backend/.env
+
+# 3. (Optional) Seed sample Karachi shops, barbers, services, bookings & promo codes
+npm --prefix backend run seed
+
+# 4. Run BOTH backend (:5000) and frontend (:5173) with one command
+npm run dev
+```
+
+- **Frontend:** `http://localhost:5173`
+- **Backend API:** `http://localhost:5000`
+- **Swagger API Docs:** `http://localhost:5000/api/docs`
+
+> **Note:** Make sure your current IP (or `0.0.0.0/0` for Vercel serverless) is whitelisted in **MongoDB Atlas → Network Access**.
+
+---
+
+## Scripts
+
+### Root (`Barber-Booking-App/`)
+- `npm run dev` — Starts both backend (`:5000`) and Vite frontend (`:5173`) together
+- `npm run dev:web` — Starts Vite frontend only
+- `npm run dev:api` — Starts backend API only
+- `npm run lint` — Runs Oxlint
+- `npm run build` — Production Vite build (`dist/`)
+
+### Backend (`backend/`)
+- `npm run dev` — Run API locally with `tsx watch`
+- `npm run typecheck` — TypeScript check (`tsc --noEmit`)
+- `npm run build` — Compile TypeScript to `dist/`
+- `npm test` — Run Jest + Supertest integration test suite
+- `npm run seed` — Seed Karachi demo shops, employee barbers, services, bookings, and offers
+- `npm run ensure-admin` — Safely ensure the Super Admin account exists without wiping data
+
+---
+
+## Project Structure
+
+```text
+Barber-Booking-App/
+├── src/
+│   ├── components/         # Layout, ShopMap, States, ErrorBoundary, SeoHead, ProtectedRoute
+│   ├── context/            # AuthContext, ThemeContext
+│   ├── hooks/              # useAuth, useTheme
+│   ├── lib/                # Centralized API client (api.js), i18n dictionary
+│   └── pages/              # Home, Shops, ShopDetail, BookingFlow, BookingSuccess,
+│                           # Auth (Barbers), BarberDashboard, AdminDashboard (Hidden)
+├── backend/
+│   ├── api/index.ts        # Vercel Serverless Function entry point
+│   ├── vercel.json         # Serverless rewrites + Cron (/api/cron/reminders)
+│   ├── src/
+│   │   ├── config/         # env, cached db singleton, email, stripe, cloudinary, swagger
+│   │   ├── middlewares/    # auth, role, validate, error, rateLimit
+│   │   ├── modules/        # auth, users, barbers, staff, services, slots, bookings,
+│   │   │                   # payments, reviews, offers, favorites, notifications, admin, cron
+│   │   └── seed/           # seed.ts, ensureAdmin.ts
+│   └── tests/              # Jest + Supertest integration tests
+├── scripts/dev.mjs         # Unified local dev launcher (API + Web)
+└── public/                 # PWA manifest, robots.txt, sitemap.xml, favicon
+```
+
+---
+
+## Documentation
+- [API.md](./API.md) — Complete REST API reference (also live at `/api/docs`)
+- [backend/README.md](./backend/README.md) — Backend architecture & serverless notes
+- [AUDIT.md](./AUDIT.md) — Repository audit
+- [DECISIONS.md](./DECISIONS.md) — Architecture & engineering decisions
+- [PROGRESS.md](./PROGRESS.md) — Build progress log

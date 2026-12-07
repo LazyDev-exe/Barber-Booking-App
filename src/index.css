@@ -1,15 +1,39 @@
 @import 'tailwindcss';
 
 :root {
-  font-family: Inter, 'Segoe UI', Roboto, sans-serif;
+  --bg-canvas: #060608;
+  --bg-gradient: radial-gradient(circle at top, #1a1612 0%, #09090b 50%, #030305 100%);
+  --bg-surface: rgba(18, 18, 22, 0.88);
+  --bg-card: rgba(24, 24, 29, 0.85);
+  --text-primary: #f8f6f0;
+  --text-secondary: #a1a1aa;
+  --accent-gold: #f59e0b;
+  --accent-copper: #d97706;
+  --border-subtle: rgba(255, 255, 255, 0.1);
+
+  font-family: Inter, 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color: #f5f5f0;
-  background: #050505;
+  color: var(--text-primary);
+  background: var(--bg-canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  color-scheme: dark;
+}
+
+html.light {
+  --bg-canvas: #f7f5f0;
+  --bg-gradient: radial-gradient(circle at top, #fff8eb 0%, #f5f2ea 55%, #ece8df 100%);
+  --bg-surface: rgba(255, 255, 255, 0.92);
+  --bg-card: rgba(255, 255, 255, 0.96);
+  --text-primary: #141210;
+  --text-secondary: #52525b;
+  --accent-gold: #d97706;
+  --accent-copper: #b45309;
+  --border-subtle: rgba(20, 18, 16, 0.12);
+  color-scheme: light;
 }
 
 * {
@@ -20,14 +44,104 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: radial-gradient(circle at top, #171717 0%, #050505 55%, #020202 100%);
+  background: var(--bg-gradient);
+  color: var(--text-primary);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Light-mode surface overrides so existing utility classes adapt cleanly */
+html.light header {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border-color: rgba(180, 83, 9, 0.25) !important;
+}
+
+html.light section,
+html.light aside,
+html.light article {
+  border-color: rgba(20, 18, 16, 0.1) !important;
+}
+
+html.light .bg-zinc-950\/90,
+html.light .bg-zinc-950\/85,
+html.light .bg-zinc-950\/80,
+html.light .bg-zinc-950\/95,
+html.light .bg-zinc-950\/60 {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+}
+
+html.light .bg-zinc-900,
+html.light .bg-zinc-900\/80,
+html.light .bg-zinc-900\/70,
+html.light .bg-zinc-900\/90 {
+  background-color: #f3f0e8 !important;
+}
+
+html.light .text-white {
+  color: #141210 !important;
+}
+
+html.light .text-slate-200,
+html.light .text-slate-300 {
+  color: #3f3f46 !important;
+}
+
+html.light .text-slate-400 {
+  color: #52525b !important;
+}
+
+html.light .bg-white\/10,
+html.light .bg-white\/5 {
+  background-color: rgba(20, 18, 16, 0.06) !important;
+}
+
+html.light .border-white\/10,
+html.light .border-white\/15 {
+  border-color: rgba(20, 18, 16, 0.14) !important;
+}
+
+html.light .text-amber-300 {
+  color: #b45309 !important;
+}
+
+/* Keep dark hero text crisp on dark gradient hero */
+html.light .hero-dark-surface {
+  background: linear-gradient(135deg, #181410 0%, #27211b 55%, #0c0a09 100%) !important;
+}
+html.light .hero-dark-surface .text-white {
+  color: #ffffff !important;
+}
+html.light .hero-dark-surface .text-slate-300,
+html.light .hero-dark-surface .text-slate-200 {
+  color: #e2e8f0 !important;
+}
+html.light .hero-dark-surface .text-amber-300 {
+  color: #fcd34d !important;
+}
+
+/* Keyboard accessibility */
+:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
 #root {
   min-height: 100vh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

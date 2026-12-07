@@ -4,19 +4,30 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "node --env-file-if-exists=.env server.js",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite",
+    "dev:api": "npm --prefix backend run dev",
+    "dev:legacy": "node --env-file-if-exists=.env server.js",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
     "start": "node --env-file-if-exists=.env server.js --production"
   },
   "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@tanstack/react-query": "^5.108.6",
     "bcryptjs": "^3.0.3",
     "jsonwebtoken": "^9.0.3",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^1.88.0",
     "mongoose": "^9.11.2",
+    "motion": "^15.0.1",
     "nodemailer": "^10.1.1",
     "react": "^19.2.7",
-    "react-dom": "^19.2.7"
+    "react-dom": "^19.2.7",
+    "react-router-dom": "^7.18.7",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
