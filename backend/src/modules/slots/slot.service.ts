@@ -1,4 +1,5 @@
 import { ApiError } from '../../utils/ApiError';
+import { cached } from '../../config/redis';
 import {
   formatMinutesToHHMM,
   getDayOfWeekForDate,
@@ -18,6 +19,17 @@ export interface GeneratedSlot {
 }
 
 export async function getAvailableSlots(input: {
+  shopId: string;
+  date: string;
+  serviceIds?: string;
+  staffId?: string;
+}) {
+  const key = `${input.shopId}|${input.date}|${input.serviceIds ?? ''}|${input.staffId ?? ''}`;
+  // Short TTL: availability is also invalidated instantly on every booking change
+  return cached('slots', key, 20, () => getAvailableSlotsUncached(input));
+}
+
+async function getAvailableSlotsUncached(input: {
   shopId: string;
   date: string;
   serviceIds?: string;

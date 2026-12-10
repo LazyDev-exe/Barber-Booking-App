@@ -1,10 +1,22 @@
 import mongoose, { FilterQuery, PipelineStage } from 'mongoose';
 import { ApiError } from '../../utils/ApiError';
+import { bumpCacheVersion, cached } from '../../config/redis';
 import { ServiceModel } from '../services/service.model';
 import { StaffBarberModel } from '../staff/staff.model';
 import { BarberShopModel, IBarberShop } from './barber.model';
 
 export async function listBarbers(query: {
+  q?: string;
+  service?: string;
+  verified?: 'true' | 'false';
+  page: number;
+  limit: number;
+}) {
+  const key = `list:${query.q ?? ''}|${query.service ?? ''}|${query.verified ?? ''}|${query.page}|${query.limit}`;
+  return cached('shops', key, 60, () => listBarbersUncached(query));
+}
+
+async function listBarbersUncached(query: {
   q?: string;
   service?: string;
   verified?: 'true' | 'false';
@@ -113,6 +125,10 @@ export async function getBarberById(id: string) {
   if (!mongoose.isValidObjectId(id)) {
     throw new ApiError(400, 'INVALID_ID', 'Invalid barber shop ID.');
   }
+  return cached('shops', `detail:${id}`, 60, () => getBarberByIdUncached(id));
+}
+
+async function getBarberByIdUncached(id: string) {
   const shop = await BarberShopModel.findById(id).lean();
   if (!shop || !shop.isActive) {
     throw new ApiError(404, 'SHOP_NOT_FOUND', 'Barber shop not found.');
@@ -153,6 +169,7 @@ export async function createBarberShop(
     ...(input.workingHours ? { workingHours: input.workingHours } : {}),
     ...(input.gallery ? { gallery: input.gallery } : {}),
   });
+  await bumpCacheVersion('shops');
   return shop.toObject();
 }
 
@@ -192,5 +209,7 @@ export async function updateBarberShop(
   }
 
   await shop.save();
+  await bumpCacheVersion('shops');
+  await bumpCacheVersion('slots');
   return shop.toObject();
 }

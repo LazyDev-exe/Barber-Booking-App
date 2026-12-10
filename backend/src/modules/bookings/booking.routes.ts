@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate, optionalAuthenticate } from '../../middlewares/auth';
+import { bookingRateLimiter } from '../../middlewares/rateLimit';
 import { requireRole } from '../../middlewares/role';
 import { validate } from '../../middlewares/validate';
 import { asyncHandler } from '../../utils/asyncHandler';
@@ -9,7 +10,7 @@ import { cancelBookingSchema, createBookingSchema } from './booking.validation';
 const router = Router();
 
 // Customers can book directly as guests (name/email/phone) without signing in
-router.post('/', optionalAuthenticate, validate({ body: createBookingSchema }), asyncHandler(bookingController.create));
+router.post('/', bookingRateLimiter, optionalAuthenticate, validate({ body: createBookingSchema }), asyncHandler(bookingController.create));
 router.get('/me', authenticate, asyncHandler(bookingController.listMine));
 router.get('/shop', authenticate, requireRole('barber', 'admin'), asyncHandler(bookingController.listForShop));
 router.patch('/:id/cancel', authenticate, validate({ body: cancelBookingSchema }), asyncHandler(bookingController.cancel));

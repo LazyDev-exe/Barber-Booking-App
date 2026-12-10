@@ -1,4 +1,5 @@
 import { ApiError } from '../../utils/ApiError';
+import { bumpCacheVersion } from '../../config/redis';
 import { BarberShopModel } from '../barbers/barber.model';
 import { BookingModel } from '../bookings/booking.model';
 import { OfferModel } from '../offers/offer.model';
@@ -66,12 +67,15 @@ export async function listAllShops(page = 1, limit = 30) {
 export async function verifyShop(shopId: string, isVerified: boolean) {
   const shop = await BarberShopModel.findByIdAndUpdate(shopId, { isVerified }, { new: true }).lean();
   if (!shop) throw new ApiError(404, 'SHOP_NOT_FOUND', 'Barber shop not found.');
+  await bumpCacheVersion('shops');
   return shop;
 }
 
 export async function toggleShopActive(shopId: string, isActive: boolean) {
   const shop = await BarberShopModel.findByIdAndUpdate(shopId, { isActive }, { new: true }).lean();
   if (!shop) throw new ApiError(404, 'SHOP_NOT_FOUND', 'Barber shop not found.');
+  await bumpCacheVersion('shops');
+  await bumpCacheVersion('slots');
   return shop;
 }
 
@@ -82,6 +86,8 @@ export async function deleteShop(shopId: string) {
     ServiceModel.deleteMany({ shopId }),
     StaffBarberModel.deleteMany({ shopId }),
   ]);
+  await bumpCacheVersion('shops');
+  await bumpCacheVersion('slots');
   return { deleted: true, id: shopId };
 }
 

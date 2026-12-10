@@ -3,6 +3,7 @@ import { sendEmail } from '../../config/email';
 import { env } from '../../config/env';
 import { stripeClient } from '../../config/stripe';
 import { ApiError } from '../../utils/ApiError';
+import { bumpCacheVersion } from '../../config/redis';
 import { BarberShopModel } from '../barbers/barber.model';
 import { createNotification } from '../notifications/notification.service';
 import { OfferModel } from '../offers/offer.model';
@@ -144,6 +145,7 @@ export async function createBooking(
   if (appliedCode) {
     await OfferModel.updateOne({ code: appliedCode }, { $inc: { usedCount: 1 } });
   }
+  await bumpCacheVersion('slots');
 
   await Promise.all([
     customerId
@@ -246,6 +248,7 @@ export async function cancelBooking(
   }
 
   await booking.save();
+  await bumpCacheVersion('slots');
 
   if (booking.customerId) {
     await createNotification({
@@ -274,6 +277,7 @@ export async function confirmBooking(bookingId: string, userId: string, userRole
 
   booking.status = 'confirmed';
   await booking.save();
+  await bumpCacheVersion('slots');
 
   if (booking.customerId) {
     await createNotification({
@@ -302,6 +306,7 @@ export async function completeBooking(bookingId: string, userId: string, userRol
 
   booking.status = 'completed';
   await booking.save();
+  await bumpCacheVersion('slots');
 
   if (booking.customerId) {
     await createNotification({

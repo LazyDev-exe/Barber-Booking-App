@@ -1,4 +1,5 @@
 import { ApiError } from '../../utils/ApiError';
+import { bumpCacheVersion } from '../../config/redis';
 import { BarberShopModel } from '../barbers/barber.model';
 import { ServiceCategory, ServiceModel } from './service.model';
 
@@ -27,6 +28,8 @@ export async function createService(
   }
 
   const service = await ServiceModel.create(input);
+  await bumpCacheVersion('shops');
+  await bumpCacheVersion('slots');
   return service.toObject();
 }
 
@@ -54,6 +57,8 @@ export async function updateService(
 
   Object.assign(service, updates);
   await service.save();
+  await bumpCacheVersion('shops');
+  await bumpCacheVersion('slots');
   return service.toObject();
 }
 
@@ -69,5 +74,7 @@ export async function deleteService(serviceId: string, ownerId: string, userRole
 
   service.isActive = false;
   await service.save();
+  await bumpCacheVersion('shops');
+  await bumpCacheVersion('slots');
   return { deleted: true, id: service._id.toString() };
 }

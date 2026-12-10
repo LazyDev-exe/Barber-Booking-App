@@ -7,6 +7,7 @@ import swaggerUi from 'swagger-ui-express';
 import { connectDB } from './config/db';
 import { env } from './config/env';
 import { logger } from './config/logger';
+import { redis } from './config/redis';
 import { swaggerDocument } from './config/swagger';
 import { errorHandler, notFoundHandler } from './middlewares/error';
 import { apiRateLimiter } from './middlewares/rateLimit';
@@ -43,8 +44,17 @@ export function createApp() {
   }
 
   // Health & Swagger docs (no DB needed)
-  app.get('/api/health', (_req, res) => {
-    sendSuccess(res, { status: 'ok', service: 'barberhub-api', env: env.NODE_ENV });
+  app.get('/api/health', async (_req, res) => {
+    let redisStatus: 'disabled' | 'ok' | 'error' = 'disabled';
+    if (redis) {
+      try {
+        await redis.ping();
+        redisStatus = 'ok';
+      } catch {
+        redisStatus = 'error';
+      }
+    }
+    sendSuccess(res, { status: 'ok', service: 'barberhub-api', env: env.NODE_ENV, redis: redisStatus });
   });
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 

@@ -1,62 +1,35 @@
 import { Ratelimit } from '@upstash/ratelimit';
-import { Redis } from '@upstash/redis';
 import { NextFunction, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
+import { redis } from '../config/redis';
 import { env } from '../config/env';
 import { sendError } from '../utils/response';
 
-const upstashEnabled = Boolean(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN);
+function makeUpstash(limit: number, window: `${number} ${'s' | 'm' | 'h'}`, prefix: string) {
+  return redis
+    ? new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(limit, window),
+        prefix,
+        analytics: false,
+      })
+    : null;
+}
 
-const upstashRedis = upstashEnabled
-  ? new Redis({
-      url: env.UPSTASH_REDIS_REST_URL,
-      token: env.UPSTASH_REDIS_REST_TOKEN,
-    })
-  : null;
-
-const upstashApiLimiter = upstashRedis
-  ? new Ratelimit({
-      redis: upstashRedis,
-      limiter: Ratelimit.slidingWindow(200, '15 m'),
-      prefix: 'bh:api',
-    })
-  : null;
-
-const upstashAuthLimiter = upstashRedis
-  ? new Ratelimit({
-      redis: upstashRedis,
-      limiter: Ratelimit.slidingWindow(30, '15 m'),
-      prefix: 'bh:auth',
-    })
-  : null;
-
-const localApiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: env.NODE_ENV === 'test' ? 10000 : 300,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: {
-    success: false,
-    data: null,
-    error: { code: 'RATE_LIMITED', message: 'Too many requests, please try again later.' },
-  },
-});
-
-const localAuthLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: env.NODE_ENV === 'test' ? 10000 : 30,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: {
-    success: false,
-    data: null,
-    error: { code: 'RATE_LIMITED', message: 'Too many authentication attempts, please wait and retry.' },
-  },
-});
+function makeLocal(limit: number, windowMs: number, message: string) {
+  return rateLimit({
+    windowMs,
+    limit: env.NODE_ENV === 'test' ? 10000 : limit,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { success: false, data: null, error: { code: 'RATE_LIMITED', message } },
+  });
+}
 
 function createLimiterMiddleware(
   upstashLimiter: Ratelimit | null,
   fallback: ReturnType<typeof rateLimit>,
+  message: string,
 ) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     if (env.NODE_ENV === 'test' || !upstashLimiter) {
@@ -66,18 +39,43 @@ function createLimiterMiddleware(
 
     try {
       const ip = req.ip || req.socket.remoteAddress || 'unknown';
-      const { success } = await upstashLimiter.limit(ip);
+      const { success, limit, remaining, reset } = await upstashLimiter.limit(ip);
+      res.setHeader('X-RateLimit-Limit', String(limit));
+      res.setHeader('X-RateLimit-Remaining', String(remaining));
+      res.setHeader('X-RateLimit-Reset', String(reset));
       if (!success) {
-        sendError(res, 429, 'RATE_LIMITED', 'Too many requests, please try again later.');
+        sendError(res, 429, 'RATE_LIMITED', message);
         return;
       }
       next();
     } catch {
-      // Fail open to local limiter if Upstash is temporarily unreachable
+      // Redis temporarily unreachable — degrade to the in-memory limiter
       fallback(req, res, next);
     }
   };
 }
 
-export const apiRateLimiter = createLimiterMiddleware(upstashApiLimiter, localApiLimiter);
-export const authRateLimiter = createLimiterMiddleware(upstashAuthLimiter, localAuthLimiter);
+const API_MSG = 'Too many requests, please try again later.';
+const AUTH_MSG = 'Too many authentication attempts, please wait and retry.';
+const BOOKING_MSG = 'Too many booking attempts. Please wait a few minutes and try again.';
+
+// General API traffic: 200 req / 15 min per IP
+export const apiRateLimiter = createLimiterMiddleware(
+  makeUpstash(200, '15 m', 'bh:rl:api'),
+  makeLocal(300, 15 * 60 * 1000, API_MSG),
+  API_MSG,
+);
+
+// Login / register / refresh: 30 req / 15 min per IP (brute-force protection)
+export const authRateLimiter = createLimiterMiddleware(
+  makeUpstash(30, '15 m', 'bh:rl:auth'),
+  makeLocal(30, 15 * 60 * 1000, AUTH_MSG),
+  AUTH_MSG,
+);
+
+// Guest bookings & checkout: 12 req / 10 min per IP (spam / slot-hogging protection)
+export const bookingRateLimiter = createLimiterMiddleware(
+  makeUpstash(12, '10 m', 'bh:rl:booking'),
+  makeLocal(12, 10 * 60 * 1000, BOOKING_MSG),
+  BOOKING_MSG,
+);

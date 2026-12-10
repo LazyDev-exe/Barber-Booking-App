@@ -1,4 +1,5 @@
 import { ApiError } from '../../utils/ApiError';
+import { bumpCacheVersion } from '../../config/redis';
 import { BarberShopModel } from '../barbers/barber.model';
 import { StaffBarberModel } from './staff.model';
 
@@ -27,6 +28,7 @@ export async function createStaff(
     throw new ApiError(403, 'FORBIDDEN', 'You can only manage barbers in your own shop.');
   }
   const staff = await StaffBarberModel.create(input);
+  await bumpCacheVersion('shops');
   return staff.toObject();
 }
 
@@ -55,6 +57,8 @@ export async function updateStaff(
 
   Object.assign(staff, updates);
   await staff.save();
+  await bumpCacheVersion('shops');
+  await bumpCacheVersion('slots');
   return staff.toObject();
 }
 
@@ -69,5 +73,7 @@ export async function deleteStaff(staffId: string, ownerId: string, userRole: st
   }
 
   await staff.deleteOne();
+  await bumpCacheVersion('shops');
+  await bumpCacheVersion('slots');
   return { deleted: true, id: staffId };
 }
